@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Curelith AI Voice Receptionist — Live Demo</title>
+  <meta name="description" content="Try Curelith's on-demand multilingual AI Voice Receptionist demo in Tamil, English, and Malayalam, and book a discovery call for your clinic or hospital." />
+
+  <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
+  <link rel="icon" href="assets/favicon-32x32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/ai-receptionist.css" />
+</head>
+<body>
+  <header class="demo-navbar">
+    <div class="container nav-inner">
+      <a href="#live-demo" class="brand">
+        <img src="assets/logo.png" class="brand-mark" alt="Curelith Logo" />
+        <div>
+          <span class="brand-name">Curelith AI Receptionist</span>
+          <span class="brand-tag">On-Demand Interactive Demo</span>
+        </div>
+      </a>
+
+      <div class="nav-actions">
+        <a href="index.html" class="nav-back">← Curelith Home</a>
+        <span id="apiStatusBadge" class="status-pill status-checking">Checking demo...</span>
+        <a href="#book-demo" class="btn btn-clay btn-sm">Book a Call</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="live-demo" class="demo-section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">On-Demand Feature Preview · தமிழ் · English · മലയാളം</span>
+            <h1>Try Curelith's AI Voice Receptionist Live</h1>
+            <p class="muted">
+              This interactive sandbox simulates a clinic front desk (<strong>Kaveri Care Clinic</strong>).
+              Click <strong>Start Live Demo Call</strong>, allow microphone access, and speak naturally in Tamil, English, or Malayalam to check slots or book an appointment.
+            </p>
+          </div>
+          <div class="demo-controls-meta">
+            <div class="control-pill">
+              <label for="voiceSelect">Voice</label>
+              <select id="voiceSelect" aria-label="AI Receptionist Voice"></select>
+            </div>
+            <div class="control-pill">
+              <label for="modelSelect">Engine</label>
+              <select id="modelSelect" aria-label="Gemini Live Model"></select>
+            </div>
+          </div>
+        </div>
+
+        <div id="apiKeyBanner" class="banner hidden" role="alert">
+          <strong>Demo Server Notice:</strong> Live voice calls require <code>GEMINI_API_KEY</code> on the backend server. You can still inspect the live appointment desk and book a call below.
+        </div>
+
+        <div class="demo-grid">
+          <!-- Left: Live Voice Call Console -->
+          <div class="panel call-panel">
+            <div class="panel-header">
+              <div>
+                <h2>Live Web Call — Meera AI</h2>
+                <p class="muted small">Protected with single-use ephemeral session tokens</p>
+              </div>
+              <div class="call-timer" id="callTimer">00:00</div>
+            </div>
+
+            <div class="lang-bar" role="group" aria-label="Preferred Call Language">
+              <button class="lang-btn active" data-lang="auto" type="button">Auto (தமிழ் / EN / മലയാളം)</button>
+              <button class="lang-btn" data-lang="ta" type="button">தமிழ் (Tamil)</button>
+              <button class="lang-btn" data-lang="en" type="button">English</button>
+              <button class="lang-btn" data-lang="ml" type="button">മലയാളം (Malayalam)</button>
+            </div>
+
+            <div class="shield-bar" role="group" aria-label="Voice Isolation Controls">
+              <button
+                id="noiseShieldBtn"
+                class="shield-btn active"
+                type="button"
+                title="Filters room hum & prevents distant TV or crowd speech from interrupting Meera"
+              >
+                Crowd / TV Shield: ON
+              </button>
+              <button
+                id="pttModeBtn"
+                class="shield-btn"
+                type="button"
+                title="Only transmit your voice while holding the Speak button or Spacebar"
+              >
+                Push-to-Talk: OFF
+              </button>
+              <span id="gateIndicator" class="gate-pill hidden">Voice Gate: Ready</span>
+            </div>
+
+            <div class="call-stage">
+              <div id="voiceOrb" class="voice-orb state-idle">
+                <div class="orb-ring ring-1"></div>
+                <div class="orb-ring ring-2"></div>
+                <div class="orb-core">
+                  <span class="orb-avatar">மீரா</span>
+                  <span class="orb-sub">Meera AI</span>
+                </div>
+              </div>
+
+              <div class="call-status-text" id="callStatusText">
+                Ready to connect. Click Start Live Demo Call and speak naturally.
+              </div>
+
+              <div class="call-controls">
+                <button id="muteBtn" class="btn btn-secondary" type="button" disabled title="Mute or unmute microphone">
+                  <span id="muteIcon">Mic On</span>
+                </button>
+
+                <button id="pttHoldBtn" class="btn btn-ptt hidden" type="button" disabled title="Hold button or Spacebar to speak">
+                  Hold to Speak (Space)
+                </button>
+
+                <button id="callBtn" class="btn btn-call" type="button">
+                  <span id="callBtnLabel">Start Live Demo Call</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="quick-prompts">
+              <span class="muted small">Try saying:</span>
+              <span class="sample-chip">"வணக்கம், எனக்கு நாளைக்கு dental appointment வேணும்"</span>
+              <span class="sample-chip">"Book Dr. Kavitha today at 4 PM"</span>
+              <span class="sample-chip">"നാളെ ഡോ. മീനാക്ഷിയുടെ appointment കിട്ടുമോ?"</span>
+            </div>
+
+            <div class="transcript-section">
+              <div class="transcript-header">
+                <h4>Live Transcript &amp; Booking Actions</h4>
+                <button id="clearLogBtn" class="btn-link" type="button">Clear</button>
+              </div>
+              <div id="transcriptLog" class="transcript-log">
+                <div class="empty-state">
+                  Start the demo call to talk with Meera. Live transcriptions and appointment actions appear here in real time.
+                </div>
+              </div>
+              <form id="textAssistForm" class="text-assist">
+                <input
+                  id="textAssistInput"
+                  type="text"
+                  placeholder="Optional: type a name, phone number, or message during the call..."
+                  disabled
+                />
+                <button id="textAssistBtn" type="submit" class="btn btn-secondary" disabled>Send</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Right: Live Syncing Demo Clinic Desk -->
+          <div class="panel desk-panel">
+            <div class="panel-header">
+              <div>
+                <h2>Live Demo Clinic Desk</h2>
+                <p class="muted small">Watch demo appointments update as you speak</p>
+              </div>
+              <div class="desk-actions-row">
+                <button class="date-chip active" data-date-mode="today" type="button">Today</button>
+                <button class="date-chip" data-date-mode="tomorrow" type="button">Tomorrow</button>
+                <input id="datePicker" type="date" aria-label="Select clinic date" />
+                <button id="resetDemoBtn" class="btn-link" type="button" title="Reset demo appointments">Reset</button>
+              </div>
+            </div>
+
+            <div class="desk-section">
+              <div class="section-title-row">
+                <h4>Demo Appointments (<span id="appointmentsCount">0</span>)</h4>
+                <span class="live-dot-label"><span class="dot"></span> Live Sync</span>
+              </div>
+              <div id="appointmentsList" class="appointments-list"></div>
+            </div>
+
+            <div class="desk-section">
+              <h4>Demo Doctors &amp; Open Slots</h4>
+              <div id="doctorsGrid" class="doctors-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Book a Call & Discuss Section -->
+    <section id="book-demo" class="demo-cta-section">
+      <div class="container book-grid">
+        <div class="book-copy">
+          <span class="section-kicker light">Available On Demand for Clinics &amp; Hospitals</span>
+          <h2>Want This AI Voice Receptionist for Your Practice?</h2>
+          <p>
+            We customize and deploy Curelith AI Receptionist on demand with your hospital or clinic name,
+            doctor rosters, regional languages, and appointment workflow. Book a quick call with our team to discuss your setup.
+          </p>
+          <ul class="book-points">
+            <li>Natural conversations in Tamil, English, Malayalam &amp; regional accents</li>
+            <li>Real-time slot checking, booking, rescheduling &amp; cancellations</li>
+            <li>Optional WhatsApp &amp; hospital reception register sync</li>
+          </ul>
+          <div class="instant-call-box">
+            <a
+              href="https://wa.me/919042556225?text=Hi%20Curelith%20team%2C%20I%20just%20tried%20the%20AI%20Voice%20Receptionist%20demo%20and%20would%20like%20to%20book%20a%20call%20to%20discuss%20it%20for%20our%20clinic."
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-whatsapp"
+            >
+              Chat &amp; Book Call on WhatsApp →
+            </a>
+          </div>
+        </div>
+
+        <form id="bookDemoForm" class="book-form" novalidate>
+          <h3>Book a Discovery Call</h3>
+          <p class="muted small">Leave your details and we will reach out to discuss your custom deployment.</p>
+
+          <!-- Honeypot anti-bot field -->
+          <div class="hp-field" aria-hidden="true">
+            <label for="websiteHp">Website</label>
+            <input id="websiteHp" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="form-row">
+            <label for="contactName">Your Name *</label>
+            <input id="contactName" name="contactName" type="text" required placeholder="e.g. Dr. Karthik Sundaram" />
+          </div>
+
+          <div class="form-row">
+            <label for="businessName">Clinic / Hospital Name *</label>
+            <input id="businessName" name="businessName" type="text" required placeholder="e.g. Sri Murugan Medical Centre" />
+          </div>
+
+          <div class="form-row">
+            <label for="contactInfo">Phone / WhatsApp Number or Email *</label>
+            <input id="contactInfo" name="contactInfo" type="text" required placeholder="e.g. +91 98400 12345 or admin@clinic.com" />
+          </div>
+
+          <div class="form-row">
+            <label for="businessType">Practice Type</label>
+            <select id="businessType" name="businessType">
+              <option value="Medical / Dental Clinic">Medical / Dental Clinic</option>
+              <option value="Multi-Specialty Hospital">Multi-Specialty Hospital</option>
+              <option value="Diagnostic Lab / Scan Centre">Diagnostic Lab / Scan Centre</option>
+              <option value="Other Healthcare Practice">Other Healthcare Practice</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label>Languages Needed</label>
+            <div class="checkbox-row">
+              <label class="chk"><input type="checkbox" name="languages" value="Tamil" checked /> Tamil</label>
+              <label class="chk"><input type="checkbox" name="languages" value="English" checked /> English</label>
+              <label class="chk"><input type="checkbox" name="languages" value="Malayalam" checked /> Malayalam</label>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label for="demoNotes">Preferred Call Time or Requirements</label>
+            <textarea id="demoNotes" name="notes" rows="3" placeholder="e.g. Call tomorrow at 4 PM; need Tamil + English appointment booking..."></textarea>
+          </div>
+
+          <button id="bookDemoBtn" type="submit" class="btn btn-primary btn-full">Request a Discovery Call</button>
+          <div id="bookDemoStatus" class="form-status hidden" role="status"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="demo-footer">
+    <div class="container footer-inner">
+      <div><strong>Curelith Intelligence</strong> — AI Voice Receptionist (On-Demand Demo)</div>
+      <div class="footer-links">
+        <a href="#live-demo">Live Demo</a>
+        <a href="#book-demo">Book a Call</a>
+        <a href="index.html">Curelith Home</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="js/ai-receptionist.js"></script>
+</body>
+</html>
