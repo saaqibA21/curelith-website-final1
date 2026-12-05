@@ -333,6 +333,7 @@
         <div class="nav-item" onclick="showView('activity')"><i data-lucide="activity"></i> Activity Logs</div>
         <div class="nav-item" onclick="showView('instagram')"><i data-lucide="camera"></i> Instagram CRM</div>
         <div class="nav-item" onclick="showView('surgicals')"><i data-lucide="scissors"></i> Surgical Enquiries</div>
+        <div class="nav-item" onclick="showView('receptionist')"><i data-lucide="phone-call"></i> AI Receptionist Leads</div>
         <div style="margin-top: auto; padding-top: 2rem;">
             <div class="nav-item" onclick="logout()"><i data-lucide="log-out"></i> Logout</div>
         </div>
@@ -787,6 +788,67 @@
                     </thead>
                     <tbody id="surgicalsList">
                         <tr><td colspan="8" style="text-align:center; color: var(--admin-text-dim);">Loading surgical enquiries...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- View: AI Receptionist Discovery Call Requests -->
+        <div id="view-receptionist" style="display: none;">
+            <div class="stats-grid" style="margin-bottom: 2rem;">
+                <div class="stat-card">
+                    <h3>TOTAL CALL REQUESTS</h3>
+                    <div class="value" id="statRecTotal">0</div>
+                    <div style="font-size: 0.75rem; color: var(--admin-text-dim); margin-top: 8px;">AI Voice Receptionist Enquiries</div>
+                </div>
+                <div class="stat-card">
+                    <h3>NEW REQUESTS</h3>
+                    <div class="value" id="statRecNew" style="color: #d97706;">0</div>
+                    <div style="font-size: 0.75rem; color: var(--admin-text-dim); margin-top: 8px;">Pending Discovery Call</div>
+                </div>
+                <div class="stat-card">
+                    <h3>CONTACTED / SCHEDULED</h3>
+                    <div class="value" id="statRecScheduled" style="color: #10b981;">0</div>
+                    <div style="font-size: 0.75rem; color: var(--admin-text-dim); margin-top: 8px;">Follow-up In Progress</div>
+                </div>
+            </div>
+
+            <div class="white-panel">
+                <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                    <div>
+                        <h2>AI Receptionist — Discovery Call Requests</h2>
+                        <p style="color: var(--admin-text-dim); margin-top: 4px; font-size: 0.85rem;">Leads submitted from the AI Voice Receptionist demo page</p>
+                    </div>
+                    <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+                        <input type="text" class="search-box" id="receptionistSearch" placeholder="Filter by name, clinic, contact..." onkeyup="filterReceptionistRequests()">
+                        <select id="receptionistStatusFilter" onchange="filterReceptionistRequests()" style="padding: 0.8rem 1.2rem; border: 1px solid #DDD6C4; border-radius: 15px; background: var(--admin-bg); outline: none; font-family: inherit; font-weight: 500; color: var(--admin-text); cursor: pointer;">
+                            <option value="all">All Statuses</option>
+                            <option value="new">🟡 New</option>
+                            <option value="contacted">🔵 Contacted</option>
+                            <option value="scheduled">🟢 Scheduled</option>
+                            <option value="closed">⚪ Closed</option>
+                        </select>
+                        <button class="btn-action" style="background: var(--admin-primary); color: white; border-color: var(--admin-primary); font-weight: 700; border-radius: 12px; height: 45px; display: flex; align-items: center; gap: 8px; cursor: pointer;" onclick="loadReceptionistRequests()">
+                            <i data-lucide="refresh-cw" style="width: 18px; height: 18px;"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>REF / DATE</th>
+                            <th>NAME</th>
+                            <th>CLINIC / HOSPITAL</th>
+                            <th>CONTACT</th>
+                            <th>TYPE &amp; LANGUAGES</th>
+                            <th>NOTES / TIME</th>
+                            <th>STATUS</th>
+                            <th>ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody id="receptionistList">
+                        <tr><td colspan="8" style="text-align:center; color: var(--admin-text-dim);">Loading discovery call requests...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -2053,6 +2115,7 @@
             document.getElementById('view-activity').style.display = view === 'activity' ? 'block' : 'none';
             document.getElementById('view-instagram').style.display = view === 'instagram' ? 'block' : 'none';
             document.getElementById('view-surgicals').style.display = view === 'surgicals' ? 'block' : 'none';
+            document.getElementById('view-receptionist').style.display = view === 'receptionist' ? 'block' : 'none';
             
             document.querySelectorAll('.nav-item').forEach(i => {
                 i.classList.remove('active');
@@ -2073,6 +2136,7 @@
             if (view === 'activity') loadActivityLogs();
             if (view === 'instagram') loadInstagramLeads();
             if (view === 'surgicals') loadSurgicalEnquiries();
+            if (view === 'receptionist') loadReceptionistRequests();
         }
 
         async function loadGlobalStats() {
@@ -3380,6 +3444,149 @@
                 const item = allSurgicals.find(x => x.id === leadId);
                 if (item) item.status = newStatus;
                 renderSurgicals(allSurgicals);
+            }
+        }
+
+        let allReceptionistLeads = [];
+
+        async function loadReceptionistRequests() {
+            const tbody = document.getElementById('receptionistList');
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 2rem; color: var(--admin-text-dim);">Loading discovery call requests...</td></tr>';
+            }
+            try {
+                const res = await adminFetch(`${API_BASE}/voice-demo/admin/demo-requests`, { headers });
+                const data = await res.json();
+                allReceptionistLeads = (res.ok && data.success && Array.isArray(data.requests)) ? data.requests : [];
+                renderReceptionistRequests(allReceptionistLeads);
+            } catch (err) {
+                console.error('Failed to load AI receptionist requests:', err);
+                if (tbody) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 2rem; color: #b91c1c;">Failed to load discovery call requests.</td></tr>';
+                }
+            }
+        }
+
+        function renderReceptionistRequests(list) {
+            const tbody = document.getElementById('receptionistList');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            const totalEl = document.getElementById('statRecTotal');
+            const newEl = document.getElementById('statRecNew');
+            const schedEl = document.getElementById('statRecScheduled');
+
+            const source = allReceptionistLeads;
+            if (totalEl) totalEl.innerText = source.length;
+            if (newEl) newEl.innerText = source.filter(x => !x.status || x.status === 'new').length;
+            if (schedEl) schedEl.innerText = source.filter(x => x.status === 'contacted' || x.status === 'scheduled').length;
+
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 2.5rem; color: var(--admin-text-dim);">No AI Receptionist discovery call requests yet.</td></tr>';
+                return;
+            }
+
+            const statusBadges = {
+                new: { bg: '#FEF3C7', color: '#92400E', label: 'New' },
+                contacted: { bg: '#DBEAFE', color: '#1E40AF', label: 'Contacted' },
+                scheduled: { bg: '#D1FAE5', color: '#065F46', label: 'Scheduled' },
+                closed: { bg: '#E5E7EB', color: '#374151', label: 'Closed' },
+            };
+
+            list.forEach(item => {
+                const tr = document.createElement('tr');
+                const status = (item.status || 'new').toLowerCase();
+                const badge = statusBadges[status] || statusBadges.new;
+
+                const tdRef = document.createElement('td');
+                const refStrong = document.createElement('strong');
+                refStrong.textContent = item.id || '—';
+                const dateSub = document.createElement('div');
+                dateSub.style.cssText = 'font-size: 0.78rem; color: var(--admin-text-dim); margin-top: 2px;';
+                dateSub.textContent = item.createdAt ? new Date(item.createdAt).toLocaleString() : '—';
+                tdRef.append(refStrong, dateSub);
+
+                const tdName = document.createElement('td');
+                tdName.style.fontWeight = '600';
+                tdName.textContent = item.contactName || '—';
+
+                const tdBiz = document.createElement('td');
+                tdBiz.textContent = item.businessName || '—';
+
+                const tdContact = document.createElement('td');
+                tdContact.textContent = item.contactInfo || '—';
+
+                const tdMeta = document.createElement('td');
+                const typeDiv = document.createElement('div');
+                typeDiv.textContent = item.businessType || '—';
+                const langDiv = document.createElement('div');
+                langDiv.style.cssText = 'font-size: 0.78rem; color: var(--admin-text-dim); margin-top: 2px;';
+                langDiv.textContent = Array.isArray(item.languages) && item.languages.length ? item.languages.join(', ') : '—';
+                tdMeta.append(typeDiv, langDiv);
+
+                const tdNotes = document.createElement('td');
+                tdNotes.style.maxWidth = '240px';
+                tdNotes.style.fontSize = '0.85rem';
+                tdNotes.textContent = item.notes || '—';
+
+                const tdStatus = document.createElement('td');
+                const pill = document.createElement('span');
+                pill.style.cssText = `padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; background: ${badge.bg}; color: ${badge.color};`;
+                pill.textContent = badge.label;
+                tdStatus.appendChild(pill);
+
+                const tdAction = document.createElement('td');
+                const sel = document.createElement('select');
+                sel.style.cssText = 'padding: 5px 8px; font-size: 0.8rem; border-radius: 8px; border: 1px solid #DDD6C4; background: white; cursor: pointer;';
+                ['new', 'contacted', 'scheduled', 'closed'].forEach(optVal => {
+                    const opt = document.createElement('option');
+                    opt.value = optVal;
+                    opt.textContent = optVal.charAt(0).toUpperCase() + optVal.slice(1);
+                    if (status === optVal) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+                sel.addEventListener('change', () => updateReceptionistLeadStatus(item.id, sel.value));
+                tdAction.appendChild(sel);
+
+                tr.append(tdRef, tdName, tdBiz, tdContact, tdMeta, tdNotes, tdStatus, tdAction);
+                tbody.appendChild(tr);
+            });
+        }
+
+        function filterReceptionistRequests() {
+            const query = (document.getElementById('receptionistSearch')?.value || '').toLowerCase();
+            const statusFilter = document.getElementById('receptionistStatusFilter')?.value || 'all';
+            const filtered = allReceptionistLeads.filter(item => {
+                const currentStatus = (item.status || 'new').toLowerCase();
+                const matchesQuery =
+                    (item.id || '').toLowerCase().includes(query) ||
+                    (item.contactName || '').toLowerCase().includes(query) ||
+                    (item.businessName || '').toLowerCase().includes(query) ||
+                    (item.contactInfo || '').toLowerCase().includes(query) ||
+                    (item.notes || '').toLowerCase().includes(query);
+                const matchesStatus = statusFilter === 'all' || currentStatus === statusFilter;
+                return matchesQuery && matchesStatus;
+            });
+            renderReceptionistRequests(filtered);
+        }
+
+        async function updateReceptionistLeadStatus(reqId, newStatus) {
+            try {
+                const res = await adminFetch(`${API_BASE}/voice-demo/admin/demo-requests/${encodeURIComponent(reqId)}/status`, {
+                    method: 'POST',
+                    headers: {
+                        ...headers,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                if (res.ok) {
+                    const item = allReceptionistLeads.find(x => x.id === reqId);
+                    if (item) item.status = newStatus;
+                    filterReceptionistRequests();
+                }
+            } catch (err) {
+                console.error('Failed to update AI receptionist lead status:', err);
             }
         }
 
